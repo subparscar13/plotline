@@ -1,5 +1,9 @@
 # Deploy — Plotline (T039)
 
+> **LIVE: https://subparscar13.github.io/plotline/** — deployed via GitHub Pages
+> (`.github/workflows/deploy.yml` builds + publishes on every push to `main`; tests gate the deploy).
+> The hub URL-map route below remains the eventual PLAT-001 home; Pages is the shareable v1 host.
+
 Plotline is a **static export** (`output: 'export'`) mounted at the sub-path **`/plotline`**
 (`basePath`/`assetPrefix` per PLAT-001). It has no backend; deploying = uploading `./out` to a static
 host and pointing the hub's URL-map at it.
