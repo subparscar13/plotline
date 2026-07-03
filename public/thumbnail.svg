@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#6f9a86"/>
+  <rect x="40" y="40" width="1120" height="550" rx="16" fill="#ecdfc0" stroke="#2e463a" stroke-width="10"/>
+  <g transform="translate(610,150) scale(1.45)">
+    <polygon points="10.8,0 162.7,0 227.8,58.3 309.2,16.7 276.6,69.2 268.5,116.7 238.6,158.3 243,200 189.8,166.7 151.9,191.7 130.2,166.7 103.1,141.7 43.4,135.8 5.4,75 5.4,25" fill="#e6b23c" stroke="#2e463a" stroke-width="2.2"/>
+    <line x1="120" y1="120" x2="206" y2="60" stroke="#c1502d" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.5 9"/>
+    <circle cx="120" cy="120" r="7" fill="#c1502d" stroke="#fff" stroke-width="2.5"/>
+    <g transform="translate(206,60)">
+      <line x1="0" y1="0" x2="0" y2="-26" stroke="#2e463a" stroke-width="3" stroke-linecap="round"/>
+      <polygon points="0,-26 18,-20 0,-14" fill="#2e463a"/>
+    </g>
+  </g>
+  <text x="100" y="200" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="120" font-weight="700" letter-spacing="6" fill="#2a2722">PLOTLINE</text>
+  <text x="104" y="252" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="34" font-weight="500" fill="#5a5238">A daily where + when game · U.S. history</text>
+  <text x="104" y="540" font-family="Georgia,'Iowan Old Style',serif" font-size="28" font-style="italic" fill="#5a5238">Pin the place. Guess the year. Every site a real National Historic Landmark.</text>
+</svg>

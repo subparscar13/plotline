@@ -1,0 +1,9 @@
+{
+  "_note": "Registry row to add to the HUB's games.json (the hub is a separate repo, PLAT-001). Slug-routed at /plotline.",
+  "slug": "plotline",
+  "title": "Plotline",
+  "blurb": "A daily where + when game about the real places American history happened.",
+  "route": "/plotline",
+  "thumbnail": "/plotline/thumbnail.png",
+  "status": "beta"
+}

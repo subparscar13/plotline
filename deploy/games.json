@@ -1,0 +1,10 @@
+{
+  "_note": "Registry row for the hub's games.json (PLAT-001). Add this object to the hub's games array — it is NOT consumed by this app. Update `origin` to the deployed static-host URL.",
+  "slug": "plotline",
+  "route": "/plotline",
+  "title": "Plotline",
+  "blurb": "A daily where + when game about U.S. history — pin the place, guess the year. Every site a real National Historic Landmark.",
+  "thumbnail": "/plotline/thumbnail.svg",
+  "origin": "REPLACE_WITH_STATIC_HOST_ORIGIN",
+  "status": "live"
+}

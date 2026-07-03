@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://plotline/contracts/questions.schema.json",
+  "title": "Plotline questions.json",
+  "description": "Shipped, curated NRHP question bank emitted by scripts/build-bank.ts. The build's bank test validates against this schema plus the extra fairness rules noted in data-model.md.",
+  "type": "array",
+  "minItems": 300,
+  "items": { "$ref": "#/definitions/question" },
+  "definitions": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "lat", "lon", "year", "clue", "significance", "difficulty", "era", "region"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Stable unique id, e.g. NRHP reference number." },
+        "name": { "type": "string", "minLength": 1, "description": "Site name shown in the reveal." },
+        "lat": { "type": "number", "minimum": 17, "maximum": 72, "description": "US-bounds latitude incl. AK/HI." },
+        "lon": { "type": "number", "minimum": -180, "maximum": -64, "description": "US-bounds longitude incl. AK/HI." },
+        "year": { "type": "integer", "minimum": 1500, "maximum": 2100, "description": "The true year the player guesses." },
+        "clue": { "type": "string", "minLength": 1, "description": "One-line prompt; MUST NOT contain name or year (enforced by bank test, not schema)." },
+        "significance": { "type": "string", "minLength": 1, "description": "One-line significance for the educational reveal." },
+        "difficulty": { "type": "integer", "enum": [1, 2, 3], "description": "1=easy, 3=hard." },
+        "era": { "type": "string", "minLength": 1, "description": "Coarse era tag for daily balance." },
+        "region": { "type": "string", "minLength": 1, "description": "Coarse US region tag for daily balance." },
+        "image": { "type": "string", "description": "Optional P1 image (basePath-aware). Absent in v1 P0." },
+        "wiki": { "type": "string", "format": "uri", "description": "Optional 'learn more' Wikipedia URL from the Wikidata join." }
+      }
+    }
+  }
+}

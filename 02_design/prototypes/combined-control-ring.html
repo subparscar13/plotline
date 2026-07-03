@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Plotline — year-ring-at-pin variant (prototype)</title>
+<style>
+  :root{--bg-page:#f1efe8;--bg-card:#fff;--bg-surface:#eceae2;--text:#2c2c2a;--text-2:#5f5e5a;--text-3:#888780;
+    --border:rgba(0,0,0,.15);--border-2:rgba(0,0,0,.3);--coral:#D85A30;--coral-d:#4A1B0C;--green:#639922;
+    --radius:8px;--radius-lg:12px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg-page);font-family:var(--font);color:var(--text);-webkit-text-size-adjust:100%;}
+  .wrap{max-width:420px;margin:0 auto;padding:16px;}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:var(--text-2);}
+  .hint{font-size:12px;color:var(--text-3);margin-bottom:10px;}
+  .clue{font-size:17px;line-height:1.5;margin-bottom:12px;min-height:50px;}
+  .mapwrap{position:relative;background:var(--bg-card);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px;}
+  svg#map{width:100%;height:auto;display:block;cursor:crosshair;overflow:visible;touch-action:none;}
+  button{margin-top:14px;width:100%;padding:12px;font-size:16px;border-radius:var(--radius);border:0.5px solid var(--border-2);background:var(--bg-card);color:var(--text);cursor:pointer;}
+  button:active{transform:scale(.98);}
+  .reveal{display:none;margin-top:12px;background:var(--bg-card);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px;}
+  .revname{font-size:16px;font-weight:500;margin-bottom:2px;}
+  .revsig{font-size:14px;line-height:1.5;color:var(--text-2);margin-bottom:12px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+  .stat{background:var(--bg-surface);border-radius:var(--radius);padding:10px;}
+  .stat .k{font-size:12px;color:var(--text-2);}
+  .stat .v{font-size:20px;font-weight:500;}
+  .stat .v .d{font-size:13px;color:var(--text-3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><span id="qnum">Question 1 of 5</span><span id="score">Score 0</span></div>
+  <div class="hint">Tap the map to drop a pin, then drag the ring around it to set the year.</div>
+  <div class="clue" id="clue"></div>
+  <div class="mapwrap">
+    <svg id="map" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet">
+      <polygon points="10.8,0 162.7,0 227.8,58.3 309.2,16.7 276.6,69.2 268.5,116.7 238.6,158.3 243,200 189.8,166.7 151.9,191.7 130.2,166.7 103.1,141.7 43.4,135.8 5.4,75 5.4,25" fill="var(--bg-surface)" stroke="var(--border-2)" stroke-width="1"/>
+      <g fill="var(--text-3)" font-family="var(--font)" font-size="9">
+        <circle cx="14.6" cy="11.7" r="1.6"/><text x="18" y="13">Seattle</text>
+        <circle cx="36.9" cy="125" r="1.6"/><text x="6" y="135">L.A.</text>
+        <circle cx="108.5" cy="77.5" r="1.6"/><text x="112" y="79">Denver</text>
+        <circle cx="202.8" cy="59.2" r="1.6"/><text x="206" y="61">Chicago</text>
+        <circle cx="152.9" cy="135" r="1.6"/><text x="156" y="137">Dallas</text>
+        <circle cx="240" cy="190" r="1.6"/><text x="210" y="190">Miami</text>
+      </g>
+      <g id="pinLayer"></g>
+    </svg>
+  </div>
+  <button id="confirm" disabled style="opacity:.5;">Tap the map to place your guess</button>
+  <div class="reveal" id="reveal">
+    <div class="revname" id="revname"></div>
+    <div class="revsig" id="revsig"></div>
+    <div class="grid">
+      <div class="stat"><div class="k" id="distlbl">Place</div><div class="v"><span id="placepts">0</span><span class="d"> / 500</span></div></div>
+      <div class="stat"><div class="k" id="yearlbl">Year</div><div class="v"><span id="yearpts">0</span><span class="d"> / 500</span></div></div>
+    </div>
+    <button id="next">Next</button>
+  </div>
+</div>
+<script>
+(function(){
+  var Q=[
+    {clue:"Where the Wright brothers made the first powered airplane flight.",name:"Kitty Hawk, North Carolina",sig:"First sustained, controlled powered flight — December 17, 1903.",lat:36.0,lon:-75.7,year:1903},
+    {clue:"Where a 13-day siege in 1836 became a rallying cry for Texas independence.",name:"The Alamo, San Antonio, Texas",sig:"The Battle of the Alamo galvanized the Texas Revolution.",lat:29.4,lon:-98.5,year:1836},
+    {clue:"Where the Declaration of Independence was adopted.",name:"Independence Hall, Philadelphia",sig:"The Second Continental Congress adopted the Declaration here in 1776.",lat:39.95,lon:-75.15,year:1776},
+    {clue:"Where a 1969 festival became the defining concert of the counterculture.",name:"Bethel, New York (Woodstock)",sig:"The Woodstock festival drew ~400,000 people in August 1969.",lat:41.7,lon:-74.9,year:1969},
+    {clue:"Where the transcontinental railroad's golden spike was driven.",name:"Promontory Summit, Utah",sig:"The rails met here on May 10, 1869, linking the coasts.",lat:41.6,lon:-112.4,year:1869}
+  ];
+  var YMIN=1600,YMAX=2025,SPAN=YMAX-YMIN,R=26,TWO=Math.PI*2;
+  function px(lon,lat){return {x:(lon+125)/59*320,y:(49-lat)/24*200};}
+  var svg=document.getElementById('map'),L=document.getElementById('pinLayer');
+  var clue=document.getElementById('clue'),qn=document.getElementById('qnum'),sc=document.getElementById('score');
+  var confirm=document.getElementById('confirm'),reveal=document.getElementById('reveal');
+  var i=0,total=0,g=null,phase='guess',dragging=false;
+  function NS(t){return document.createElementNS('http://www.w3.org/2000/svg',t);}
+  function toSvg(e){var r=svg.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*320,y:(e.clientY-r.top)/r.height*200};}
+  function knob(){var f=(g.year-YMIN)/SPAN,th=f*TWO;return {x:g.x+R*Math.sin(th),y:g.y-R*Math.cos(th)};}
+  function draw(){
+    L.innerHTML='';
+    var ring=NS('circle');ring.setAttribute('cx',g.x);ring.setAttribute('cy',g.y);ring.setAttribute('r',R);
+    ring.setAttribute('fill','rgba(216,90,48,0.06)');ring.setAttribute('stroke','var(--coral)');ring.setAttribute('stroke-width',1.5);L.appendChild(ring);
+    var yt=NS('text');yt.setAttribute('x',g.x);yt.setAttribute('y',g.y+4);yt.setAttribute('text-anchor','middle');
+    yt.setAttribute('font-size','13');yt.setAttribute('font-weight','500');yt.setAttribute('fill','var(--coral-d)');yt.textContent=g.year;L.appendChild(yt);
+    var d=NS('circle');d.setAttribute('cx',g.x);d.setAttribute('cy',g.y);d.setAttribute('r',2);d.setAttribute('fill','var(--coral-d)');L.appendChild(d);
+    var k=knob();
+    var kn=NS('circle');kn.setAttribute('cx',k.x);kn.setAttribute('cy',k.y);kn.setAttribute('r',5.5);kn.setAttribute('fill','var(--coral)');kn.setAttribute('stroke','#fff');kn.setAttribute('stroke-width',1.5);L.appendChild(kn);
+    var hit=NS('circle');hit.setAttribute('cx',k.x);hit.setAttribute('cy',k.y);hit.setAttribute('r',16);hit.setAttribute('fill','transparent');
+    hit.addEventListener('pointerdown',function(e){e.stopPropagation();dragging=true;});L.appendChild(hit);
+  }
+  svg.addEventListener('pointerdown',function(e){
+    if(phase==='reveal')return;var p=toSvg(e);
+    if(!g)g={x:p.x,y:p.y,year:1900};else{g.x=p.x;g.y=p.y;}
+    phase='dial';draw();confirm.disabled=false;confirm.style.opacity=1;confirm.textContent='Confirm guess';
+  });
+  window.addEventListener('pointermove',function(e){
+    if(!dragging||!g)return;var p=toSvg(e),th=Math.atan2(p.x-g.x,-(p.y-g.y));if(th<0)th+=TWO;
+    g.year=Math.round(YMIN+(th/TWO)*SPAN);if(g.year<YMIN)g.year=YMIN;if(g.year>YMAX)g.year=YMAX;draw();
+  });
+  window.addEventListener('pointerup',function(){dragging=false;});
+  function load(){phase='guess';g=null;L.innerHTML='';clue.textContent=Q[i].clue;qn.textContent='Question '+(i+1)+' of 5';reveal.style.display='none';confirm.disabled=true;confirm.style.opacity=.5;confirm.textContent='Tap the map to place your guess';}
+  confirm.addEventListener('click',function(){
+    if(phase!=='dial'||!g)return;phase='reveal';var tp=px(Q[i].lon,Q[i].lat);
+    var line=NS('line');line.setAttribute('x1',g.x);line.setAttribute('y1',g.y);line.setAttribute('x2',tp.x);line.setAttribute('y2',tp.y);line.setAttribute('stroke','var(--text-3)');line.setAttribute('stroke-width',1);line.setAttribute('stroke-dasharray','3 3');L.appendChild(line);
+    var tc=NS('circle');tc.setAttribute('cx',tp.x);tc.setAttribute('cy',tp.y);tc.setAttribute('r',4);tc.setAttribute('fill','var(--green)');tc.setAttribute('stroke','#fff');tc.setAttribute('stroke-width',1.5);L.appendChild(tc);
+    var du=Math.sqrt(Math.pow(g.x-tp.x,2)+Math.pow(g.y-tp.y,2)),mi=Math.round(du*8.4),yd=Math.abs(g.year-Q[i].year);
+    var pp=Math.round(500*Math.exp(-mi/700)),yp=Math.round(500*Math.exp(-yd/25));total+=pp+yp;sc.textContent='Score '+total;
+    document.getElementById('placepts').textContent=pp;document.getElementById('yearpts').textContent=yp;
+    document.getElementById('distlbl').textContent='Place — '+mi.toLocaleString()+' mi off';
+    document.getElementById('yearlbl').textContent='Year — '+yd+' yr off';
+    document.getElementById('revname').textContent=Q[i].name+' · '+Q[i].year;document.getElementById('revsig').textContent=Q[i].sig;
+    confirm.disabled=true;confirm.style.opacity=.5;confirm.textContent='Confirmed';
+    document.getElementById('next').textContent=(i===Q.length-1)?'See final score':'Next question';reveal.style.display='block';
+  });
+  document.getElementById('next').addEventListener('click',function(){
+    if(i===Q.length-1){clue.textContent='';L.innerHTML='';confirm.style.display='none';qn.textContent='Round complete';
+      reveal.innerHTML='<div style="text-align:center;padding:8px 0;"><div style="font-size:13px;color:var(--text-2);">Plotline · daily round</div><div style="font-size:36px;font-weight:500;">'+total.toLocaleString()+' <span style="font-size:16px;color:var(--text-3);">/ 5,000</span></div><button id="again">Play again</button></div>';
+      document.getElementById('again').addEventListener('click',function(){i=0;total=0;sc.textContent='Score 0';confirm.style.display='block';load();});return;}
+    i++;load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>

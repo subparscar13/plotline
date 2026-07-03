@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Plotline — combined where+when control (prototype)</title>
+<style>
+  :root{
+    --bg-page:#f1efe8; --bg-card:#ffffff; --bg-surface:#eceae2;
+    --text:#2c2c2a; --text-2:#5f5e5a; --text-3:#888780;
+    --border:rgba(0,0,0,.15); --border-2:rgba(0,0,0,.3);
+    --coral:#D85A30; --coral-d:#4A1B0C; --green:#639922;
+    --radius:8px; --radius-lg:12px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg-page); font-family:var(--font); color:var(--text); -webkit-text-size-adjust:100%;}
+  .wrap{max-width:420px; margin:0 auto; padding:16px;}
+  .head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:13px; color:var(--text-2);}
+  .clue{font-size:17px; line-height:1.5; margin-bottom:12px; min-height:50px;}
+  .mapwrap{position:relative; background:var(--bg-card); border:0.5px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  svg#map{width:100%; height:auto; display:block; cursor:crosshair;}
+  .yearbox{display:none; margin-top:12px;}
+  .yearrow{display:flex; align-items:baseline; gap:8px; margin-bottom:4px;}
+  .yearrow .lbl{font-size:13px; color:var(--text-2);}
+  .yearrow .out{font-size:26px; font-weight:500;}
+  input[type=range]{width:100%;}
+  button{margin-top:12px; width:100%; padding:12px; font-size:16px; border-radius:var(--radius); border:0.5px solid var(--border-2); background:var(--bg-card); color:var(--text); cursor:pointer;}
+  button:active{transform:scale(.98);}
+  .reveal{display:none; margin-top:12px; background:var(--bg-card); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:14px;}
+  .revname{font-size:16px; font-weight:500; margin-bottom:2px;}
+  .revsig{font-size:14px; line-height:1.5; color:var(--text-2); margin-bottom:12px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+  .stat{background:var(--bg-surface); border-radius:var(--radius); padding:10px;}
+  .stat .k{font-size:12px; color:var(--text-2);}
+  .stat .v{font-size:20px; font-weight:500;}
+  .stat .v .d{font-size:13px; color:var(--text-3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><span id="qnum">Question 1 of 5</span><span id="score">Score 0</span></div>
+  <div class="clue" id="clue"></div>
+  <div class="mapwrap">
+    <svg id="map" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet">
+      <polygon points="10.8,0 162.7,0 227.8,58.3 309.2,16.7 276.6,69.2 268.5,116.7 238.6,158.3 243,200 189.8,166.7 151.9,191.7 130.2,166.7 103.1,141.7 43.4,135.8 5.4,75 5.4,25" fill="var(--bg-surface)" stroke="var(--border-2)" stroke-width="1"/>
+      <g id="cities" fill="var(--text-3)" font-family="var(--font)" font-size="9">
+        <circle cx="14.6" cy="11.7" r="1.6"/><text x="18" y="13">Seattle</text>
+        <circle cx="36.9" cy="125" r="1.6"/><text x="6" y="135">L.A.</text>
+        <circle cx="108.5" cy="77.5" r="1.6"/><text x="112" y="79">Denver</text>
+        <circle cx="202.8" cy="59.2" r="1.6"/><text x="206" y="61">Chicago</text>
+        <circle cx="152.9" cy="135" r="1.6"/><text x="156" y="137">Dallas</text>
+        <circle cx="240" cy="190" r="1.6"/><text x="210" y="190">Miami</text>
+      </g>
+      <g id="pinLayer"></g>
+    </svg>
+  </div>
+  <div class="yearbox" id="yearbox">
+    <div class="yearrow"><span class="lbl">Year</span><span class="out" id="yearout">1900</span></div>
+    <input id="yearslider" type="range" min="1600" max="2025" step="1" value="1900" aria-label="Guess the year"/>
+  </div>
+  <button id="confirm" disabled style="opacity:.5;">Tap the map to place your guess</button>
+  <div class="reveal" id="reveal">
+    <div class="revname" id="revname"></div>
+    <div class="revsig" id="revsig"></div>
+    <div class="grid">
+      <div class="stat"><div class="k" id="distlbl">Place</div><div class="v"><span id="placepts">0</span><span class="d"> / 500</span></div></div>
+      <div class="stat"><div class="k" id="yearlbl">Year</div><div class="v"><span id="yearpts">0</span><span class="d"> / 500</span></div></div>
+    </div>
+    <button id="next">Next</button>
+  </div>
+</div>
+<script>
+(function(){
+  var Q=[
+    {clue:"Where the Wright brothers made the first powered airplane flight.",name:"Kitty Hawk, North Carolina",sig:"First sustained, controlled powered flight — December 17, 1903.",lat:36.0,lon:-75.7,year:1903},
+    {clue:"Where a 13-day siege in 1836 became a rallying cry for Texas independence.",name:"The Alamo, San Antonio, Texas",sig:"The Battle of the Alamo galvanized the Texas Revolution.",lat:29.4,lon:-98.5,year:1836},
+    {clue:"Where the Declaration of Independence was adopted.",name:"Independence Hall, Philadelphia",sig:"The Second Continental Congress adopted the Declaration here in 1776.",lat:39.95,lon:-75.15,year:1776},
+    {clue:"Where a 1969 festival became the defining concert of the counterculture.",name:"Bethel, New York (Woodstock)",sig:"The Woodstock festival drew ~400,000 people in August 1969.",lat:41.7,lon:-74.9,year:1969},
+    {clue:"Where the transcontinental railroad's golden spike was driven.",name:"Promontory Summit, Utah",sig:"The rails met here on May 10, 1869, linking the coasts.",lat:41.6,lon:-112.4,year:1869}
+  ];
+  function px(lon,lat){return {x:(lon+125)/59*320, y:(49-lat)/24*200};}
+  var svg=document.getElementById('map'), pinLayer=document.getElementById('pinLayer');
+  var clue=document.getElementById('clue'), qnum=document.getElementById('qnum'), scoreEl=document.getElementById('score');
+  var yearbox=document.getElementById('yearbox'), slider=document.getElementById('yearslider'), yearout=document.getElementById('yearout');
+  var confirm=document.getElementById('confirm'), reveal=document.getElementById('reveal');
+  var i=0,total=0,guess=null,phase='guess';
+  function NS(t){return document.createElementNS('http://www.w3.org/2000/svg',t);}
+  function load(){
+    phase='guess'; guess=null; pinLayer.innerHTML='';
+    clue.textContent=Q[i].clue; qnum.textContent='Question '+(i+1)+' of 5';
+    yearbox.style.display='none'; reveal.style.display='none';
+    slider.value=1900; yearout.textContent='1900';
+    confirm.disabled=true; confirm.style.opacity=.5; confirm.textContent='Tap the map to place your guess';
+  }
+  function drawGuessPin(){
+    pinLayer.innerHTML='';
+    var p=NS('circle'); p.setAttribute('cx',guess.x); p.setAttribute('cy',guess.y); p.setAttribute('r',4);
+    p.setAttribute('fill','var(--coral)'); p.setAttribute('stroke','#fff'); p.setAttribute('stroke-width',1.5); pinLayer.appendChild(p);
+    var bw=34, bx=Math.max(2,Math.min(320-bw,guess.x-bw/2)), by=Math.max(2,guess.y-20);
+    var r=NS('rect'); r.setAttribute('x',bx); r.setAttribute('y',by); r.setAttribute('width',bw); r.setAttribute('height',14);
+    r.setAttribute('rx',3); r.setAttribute('fill','var(--coral-d)'); pinLayer.appendChild(r);
+    var t=NS('text'); t.setAttribute('x',bx+bw/2); t.setAttribute('y',by+10); t.setAttribute('text-anchor','middle');
+    t.setAttribute('fill','#fff'); t.setAttribute('font-size','10'); t.id='pinyear'; t.textContent=guess.year; pinLayer.appendChild(t);
+  }
+  svg.addEventListener('click',function(e){
+    if(phase!=='guess')return;
+    var r=svg.getBoundingClientRect();
+    guess={x:(e.clientX-r.left)/r.width*320, y:(e.clientY-r.top)/r.height*200, year:parseInt(slider.value,10)};
+    drawGuessPin(); yearbox.style.display='block';
+    confirm.disabled=false; confirm.style.opacity=1; confirm.textContent='Confirm guess';
+  });
+  slider.addEventListener('input',function(){
+    yearout.textContent=slider.value;
+    if(guess){guess.year=parseInt(slider.value,10); var py=document.getElementById('pinyear'); if(py)py.textContent=guess.year;}
+  });
+  confirm.addEventListener('click',function(){
+    if(phase!=='guess'||!guess)return; phase='reveal';
+    var tp=px(Q[i].lon,Q[i].lat);
+    var line=NS('line'); line.setAttribute('x1',guess.x); line.setAttribute('y1',guess.y); line.setAttribute('x2',tp.x); line.setAttribute('y2',tp.y);
+    line.setAttribute('stroke','var(--text-3)'); line.setAttribute('stroke-width',1); line.setAttribute('stroke-dasharray','3 3'); pinLayer.appendChild(line);
+    var tc=NS('circle'); tc.setAttribute('cx',tp.x); tc.setAttribute('cy',tp.y); tc.setAttribute('r',4);
+    tc.setAttribute('fill','var(--green)'); tc.setAttribute('stroke','#fff'); tc.setAttribute('stroke-width',1.5); pinLayer.appendChild(tc);
+    var du=Math.sqrt(Math.pow(guess.x-tp.x,2)+Math.pow(guess.y-tp.y,2)), mi=Math.round(du*8.4), yd=Math.abs(guess.year-Q[i].year);
+    var pp=Math.round(500*Math.exp(-mi/700)), yp=Math.round(500*Math.exp(-yd/25));
+    total+=pp+yp; scoreEl.textContent='Score '+total;
+    document.getElementById('placepts').textContent=pp; document.getElementById('yearpts').textContent=yp;
+    document.getElementById('distlbl').textContent='Place — '+mi.toLocaleString()+' mi off';
+    document.getElementById('yearlbl').textContent='Year — '+yd+' yr off';
+    document.getElementById('revname').textContent=Q[i].name+' · '+Q[i].year;
+    document.getElementById('revsig').textContent=Q[i].sig;
+    yearbox.style.display='none'; confirm.disabled=true; confirm.style.opacity=.5; confirm.textContent='Confirmed';
+    document.getElementById('next').textContent=(i===Q.length-1)?'See final score':'Next question';
+    reveal.style.display='block';
+  });
+  document.getElementById('next').addEventListener('click',function(){
+    if(i===Q.length-1){
+      clue.textContent=''; pinLayer.innerHTML=''; yearbox.style.display='none'; confirm.style.display='none'; qnum.textContent='Round complete';
+      reveal.innerHTML='<div style="text-align:center; padding:8px 0;"><div style="font-size:13px; color:var(--text-2);">Plotline · daily round</div><div style="font-size:36px; font-weight:500;">'+total.toLocaleString()+' <span style="font-size:16px; color:var(--text-3);">/ 5,000</span></div><button id="again" style="margin-top:10px;">Play again</button></div>';
+      document.getElementById('again').addEventListener('click',function(){i=0;total=0;scoreEl.textContent='Score 0';confirm.style.display='block';load();});
+      return;
+    }
+    i++; load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>
